@@ -3,7 +3,6 @@ import { useState, useEffect } from 'react';
 import { AppData } from '../types';
 import AppCard from '../components/AppCard';
 import CategoryFilter from '../components/CategoryFilter';
-import EthicsModal from '../components/EthicsModal';
 import styles from './page.module.css';
 import { useAuth } from '../context/AuthContext';
 
@@ -14,19 +13,6 @@ export default function Home() {
   const [selectedCategory, setSelectedCategory] = useState('전체');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
-  const [showModal, setShowModal] = useState(true);
-
-  useEffect(() => {
-    const hasAgreed = sessionStorage.getItem('ethics_agreed');
-    if (hasAgreed) {
-      setShowModal(false);
-    }
-  }, []);
-
-  const handleAgree = () => {
-    sessionStorage.setItem('ethics_agreed', 'true');
-    setShowModal(false);
-  };
 
   useEffect(() => {
     fetch('/api/apps')
@@ -46,9 +32,7 @@ export default function Home() {
   const { user, loading: authLoading, signInWithGoogle } = useAuth();
 
   return (
-    <>
-      {showModal && <EthicsModal onAgree={handleAgree} />}
-      <div className={styles.container}>
+    <div className={styles.container}>
         <div className={styles.hero}>
         <h1 className={styles.title}>진영쌤이 만든 웹앱 모음</h1>
         <p className={styles.subtitle}>학교에서 필요한 여러 웹앱을 빠르게 찾고 바로 실행하세요.</p>
@@ -99,6 +83,5 @@ export default function Home() {
         </>
       )}
     </div>
-    </>
   );
 }
