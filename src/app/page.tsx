@@ -15,6 +15,43 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+    window.scrollTo(0, 0);
+
+    let userInteracted = false;
+    const markUserInteracted = () => {
+      userInteracted = true;
+    };
+
+    const handleScroll = () => {
+      if (!userInteracted && window.scrollY > 0) {
+        window.scrollTo(0, 0);
+      }
+    };
+
+    window.addEventListener('wheel', markUserInteracted, { passive: true });
+    window.addEventListener('touchstart', markUserInteracted, { passive: true });
+    window.addEventListener('pointerdown', markUserInteracted, { passive: true });
+    window.addEventListener('keydown', markUserInteracted);
+    window.addEventListener('scroll', handleScroll);
+
+    const timer = window.setTimeout(() => {
+      userInteracted = true;
+    }, 3000);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('wheel', markUserInteracted);
+      window.removeEventListener('touchstart', markUserInteracted);
+      window.removeEventListener('pointerdown', markUserInteracted);
+      window.removeEventListener('keydown', markUserInteracted);
+      window.removeEventListener('scroll', handleScroll);
+    };
+  }, []);
+
+  useEffect(() => {
     fetch('/api/apps')
       .then(res => res.json())
       .then(data => {

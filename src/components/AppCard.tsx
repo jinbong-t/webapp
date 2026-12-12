@@ -21,13 +21,15 @@ export default function AppCard({ app }: { app: AppData }) {
         title={`${app.title} 바로 실행하기`}
       >
         {appUrl ? (
-          <div className={styles.iframeContainer}>
+          <div className={styles.iframeContainer} inert={true}>
             <iframe
               src={appUrl}
               className={styles.iframe}
+              loading="lazy"
               tabIndex={-1}
               aria-hidden="true"
               scrolling="no"
+              inert={true}
               title={`${app.title} 미리보기`}
             />
           </div>
