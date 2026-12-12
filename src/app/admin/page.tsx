@@ -1,6 +1,8 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { parseUrlInput, formatUrlInput } from '../../types';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { storage } from '../../lib/firebase';
+import { AttachmentFile, parseUrlInput, formatUrlInput } from '../../types';
 import styles from './admin.module.css';
 
 const CATEGORIES = ['수업', '학급운영', '업무', '기타'];
@@ -19,8 +21,11 @@ export default function AdminPage() {
     category: CATEGORIES[0],
     urlsText: '',
     description: '',
-    prompts: ''
+    prompts: '',
+    attachments: [] as AttachmentFile[]
   });
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitMessage, setSubmitMessage] = useState('');
 
@@ -61,6 +66,70 @@ export default function AdminPage() {
     }
   };
 
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    setIsUploading(true);
+    setUploadError('');
+
+    const uploaded: AttachmentFile[] = [];
+
+    try {
+      for (const file of Array.from(files)) {
+        let downloadURL = '';
+        const ext = file.name.includes('.') ? file.name.slice(file.name.lastIndexOf('.')) : '';
+        const safeExt = ext.replace(/[^a-zA-Z0-9.]/g, '');
+        const storagePath = `attachments/${Date.now()}-${Math.random().toString(36).slice(2, 8)}${safeExt}`;
+
+        try {
+          const storageRef = ref(storage, storagePath);
+          await uploadBytes(storageRef, file, {
+            contentType: file.type || 'application/octet-stream'
+          });
+          downloadURL = await getDownloadURL(storageRef);
+        } catch {
+          // 직접 업로드 실패 시 서버 API 업로드로 폴백
+          const uploadForm = new FormData();
+          uploadForm.append('file', file);
+          const res = await fetch('/api/upload', {
+            method: 'POST',
+            body: uploadForm
+          });
+          if (!res.ok) {
+            throw new Error(`'${file.name}' 업로드에 실패했습니다. Firebase Storage 설정을 확인해주세요.`);
+          }
+          const data = await res.json();
+          downloadURL = data.url;
+        }
+
+        uploaded.push({
+          name: file.name,
+          url: downloadURL,
+          type: file.type || '',
+          size: file.size
+        });
+      }
+
+      setFormData(prev => ({
+        ...prev,
+        attachments: [...prev.attachments, ...uploaded]
+      }));
+    } catch (error: any) {
+      setUploadError(error.message || '파일 업로드 중 오류가 발생했습니다.');
+    } finally {
+      setIsUploading(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleRemoveAttachment = (index: number) => {
+    setFormData(prev => ({
+      ...prev,
+      attachments: prev.attachments.filter((_, i) => i !== index)
+    }));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!parsedUrls.url) {
@@ -80,6 +149,7 @@ export default function AdminPage() {
         dashboardUrl: parsedUrls.dashboardUrl,
         description: formData.description,
         prompts: formData.prompts,
+        attachments: formData.attachments,
         thumbnailUrl: ''
       };
 
@@ -100,7 +170,8 @@ export default function AdminPage() {
 
       if (res.ok) {
         setSubmitMessage(formData.id ? '앱이 성공적으로 수정되었습니다!' : '앱이 성공적으로 등록되었습니다!');
-        setFormData({ id: '', title: '', category: CATEGORIES[0], urlsText: '', description: '', prompts: '' });
+        setFormData({ id: '', title: '', category: CATEGORIES[0], urlsText: '', description: '', prompts: '', attachments: [] });
+        setUploadError('');
       } else {
         throw new Error('데이터 저장 실패');
       }
@@ -118,10 +189,12 @@ export default function AdminPage() {
       category: app.category || CATEGORIES[0],
       urlsText: formatUrlInput(app),
       description: app.description || '',
-      prompts: app.prompts || ''
+      prompts: app.prompts || '',
+      attachments: Array.isArray(app.attachments) ? app.attachments : []
     });
     setActiveTab('register');
     setSubmitMessage('');
+    setUploadError('');
   };
 
   const handleDelete = async (id: string) => {
@@ -169,8 +242,9 @@ export default function AdminPage() {
             className={`${styles.tabBtn} ${activeTab === 'register' ? styles.active : ''}`}
             onClick={() => {
               setActiveTab('register');
-              setFormData({ id: '', title: '', category: CATEGORIES[0], urlsText: '', description: '', prompts: '' });
+              setFormData({ id: '', title: '', category: CATEGORIES[0], urlsText: '', description: '', prompts: '', attachments: [] });
               setSubmitMessage('');
+              setUploadError('');
             }}
           >
             앱 등록하기
@@ -255,6 +329,48 @@ export default function AdminPage() {
               </div>
 
               <div className={styles.field}>
+                <label>첨부파일 (한글 / PDF 등 자료)</label>
+                <span className={styles.helperText}>
+                  한글(.hwp, .hwpx), PDF(.pdf), 문서 파일 등을 여러 개 첨부할 수 있어요.
+                </span>
+                <div className={styles.uploadBox}>
+                  <input
+                    type="file"
+                    multiple
+                    accept=".pdf,.hwp,.hwpx,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip"
+                    onChange={handleFileUpload}
+                    disabled={isUploading}
+                    className={styles.fileInput}
+                  />
+                  {isUploading && <span className={styles.uploadingText}>파일 업로드 중...</span>}
+                </div>
+                {uploadError && <p className={styles.error}>{uploadError}</p>}
+                {formData.attachments.length > 0 && (
+                  <div className={styles.attachmentList}>
+                    {formData.attachments.map((file, idx) => (
+                      <div key={`${file.url}-${idx}`} className={styles.attachmentItem}>
+                        <a
+                          href={file.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={styles.attachmentName}
+                        >
+                          📎 {file.name}
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveAttachment(idx)}
+                          className={styles.removeFileBtn}
+                        >
+                          삭제
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className={styles.field}>
                 <label>AI 프롬프트</label>
                 <textarea
                   className={styles.input}
@@ -271,8 +387,8 @@ export default function AdminPage() {
                 </p>
               )}
 
-              <button type="submit" className={`btn-primary ${styles.submitBtn}`} disabled={isSubmitting}>
-                {isSubmitting ? '처리 중...' : (formData.id ? '앱 수정 완료' : '앱 등록하기')}
+              <button type="submit" className={`btn-primary ${styles.submitBtn}`} disabled={isSubmitting || isUploading}>
+                {isSubmitting ? '처리 중...' : isUploading ? '파일 업로드 중...' : (formData.id ? '앱 수정 완료' : '앱 등록하기')}
               </button>
             </form>
           </>
@@ -290,6 +406,9 @@ export default function AdminPage() {
                       <p>[{app.category}] 앱: {app.url}</p>
                       {app.blogUrl && <p>블로그: {app.blogUrl}</p>}
                       {app.dashboardUrl && <p>대시보드: {app.dashboardUrl}</p>}
+                      {app.attachments && app.attachments.length > 0 && (
+                        <p>📎 첨부파일: {app.attachments.map((f: AttachmentFile) => f.name).join(', ')}</p>
+                      )}
                     </div>
                     <div className={styles.appActions}>
                       <button className={styles.editBtn} onClick={() => handleEdit(app)}>수정</button>
