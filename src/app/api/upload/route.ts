@@ -14,17 +14,13 @@ export async function POST(request: Request) {
     const bytes = await file.arrayBuffer();
     const buffer = new Uint8Array(bytes);
 
-    const ext = file.name.includes('.') ? file.name.slice(file.name.lastIndexOf('.')) : '';
-    const safeExt = ext.replace(/[^a-zA-Z0-9.]/g, '');
-    const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}${safeExt}`;
+    const fileName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
     const storageRef = ref(storage, `uploads/${fileName}`);
     
-    await uploadBytes(storageRef, buffer, {
-      contentType: file.type || 'application/octet-stream',
-    });
+    await uploadBytes(storageRef, buffer, { contentType: file.type });
     const downloadURL = await getDownloadURL(storageRef);
 
-    return NextResponse.json({ url: downloadURL, name: file.name, type: file.type, size: file.size }, { status: 201 });
+    return NextResponse.json({ url: downloadURL }, { status: 201 });
   } catch (error) {
     console.error('Firebase Storage Error:', error);
     return NextResponse.json({ error: 'Upload to Firebase failed' }, { status: 500 });

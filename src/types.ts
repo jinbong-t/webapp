@@ -1,10 +1,3 @@
-export interface AttachmentFile {
-  name: string;
-  url: string;
-  type?: string;
-  size?: number;
-}
-
 export interface AppData {
   id: string;
   title: string;
@@ -16,7 +9,6 @@ export interface AppData {
   description?: string;
   isActive: boolean;
   prompts?: string;
-  attachments?: AttachmentFile[];
   createdAt: string;
   updatedAt: string;
 }

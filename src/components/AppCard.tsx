@@ -117,37 +117,6 @@ export default function AppCard({ app }: { app: AppData }) {
             </button>
           )}
         </div>
-
-        {app.attachments && app.attachments.length > 0 && (
-          <div className={styles.attachments}>
-            {app.attachments.map((file, idx) => {
-              const lower = file.name.toLowerCase();
-              const isPdf = lower.endsWith('.pdf');
-              const isHwp = lower.endsWith('.hwp') || lower.endsWith('.hwpx');
-              const icon = isPdf ? '📕' : isHwp ? '📘' : '📎';
-              const badgeClass = isPdf
-                ? styles.filePdf
-                : isHwp
-                  ? styles.fileHwp
-                  : styles.fileOther;
-
-              return (
-                <a
-                  key={`${file.url}-${idx}`}
-                  href={file.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  download={!isPdf ? file.name : undefined}
-                  className={`${styles.fileChip} ${badgeClass}`}
-                  title={`${file.name} (${isPdf ? '열기' : '다운로드'})`}
-                >
-                  <span className={styles.fileIcon}>{icon}</span>
-                  <span className={styles.fileName}>{file.name}</span>
-                </a>
-              );
-            })}
-          </div>
-        )}
       </div>
     </div>
   );
