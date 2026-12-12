@@ -1,3 +1,5 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
 import { AppData, parseUrlInput } from '../types';
 import styles from './AppCard.module.css';
 
@@ -7,12 +9,33 @@ export default function AppCard({ app }: { app: AppData }) {
   const blogUrl = app.blogUrl || parsed.blogUrl;
   const dashboardUrl = app.dashboardUrl || parsed.dashboardUrl;
 
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [shouldLoadIframe, setShouldLoadIframe] = useState(false);
+
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el || !appUrl) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setShouldLoadIframe(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '50px 0px' }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [appUrl]);
+
   const handleMissingLink = (type: string) => {
     alert(`아직 등록된 ${type} 주소가 없습니다. 관리자 페이지에서 추가해주세요!`);
   };
 
   return (
-    <div className={`glass glass-hover ${styles.card}`}>
+    <div ref={cardRef} className={`glass glass-hover ${styles.card}`}>
       <a
         href={appUrl || '#'}
         target={appUrl ? '_blank' : undefined}
@@ -20,7 +43,7 @@ export default function AppCard({ app }: { app: AppData }) {
         className={styles.imageWrapper}
         title={`${app.title} 바로 실행하기`}
       >
-        {appUrl ? (
+        {appUrl && shouldLoadIframe ? (
           <div className={styles.iframeContainer} inert={true}>
             <iframe
               src={appUrl}

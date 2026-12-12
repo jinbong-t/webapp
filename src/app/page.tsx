@@ -14,42 +14,52 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
 
+  const { user, loading: authLoading, signInWithGoogle } = useAuth();
+
   useEffect(() => {
     if ('scrollRestoration' in window.history) {
       window.history.scrollRestoration = 'manual';
     }
     window.scrollTo(0, 0);
+  }, []);
 
-    let userInteracted = false;
-    const markUserInteracted = () => {
-      userInteracted = true;
+  useEffect(() => {
+    if (authLoading || !user || loading) return;
+
+    window.scrollTo(0, 0);
+
+    let userScrolled = false;
+    const markUserScrolled = () => {
+      userScrolled = true;
     };
-
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Space', 'Home', 'End'].includes(e.code)) {
+        userScrolled = true;
+      }
+    };
     const handleScroll = () => {
-      if (!userInteracted && window.scrollY > 0) {
+      if (!userScrolled && window.scrollY > 0) {
         window.scrollTo(0, 0);
       }
     };
 
-    window.addEventListener('wheel', markUserInteracted, { passive: true });
-    window.addEventListener('touchstart', markUserInteracted, { passive: true });
-    window.addEventListener('pointerdown', markUserInteracted, { passive: true });
-    window.addEventListener('keydown', markUserInteracted);
+    window.addEventListener('wheel', markUserScrolled, { passive: true });
+    window.addEventListener('touchmove', markUserScrolled, { passive: true });
+    window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('scroll', handleScroll);
 
     const timer = window.setTimeout(() => {
-      userInteracted = true;
-    }, 3000);
+      userScrolled = true;
+    }, 5000);
 
     return () => {
       window.clearTimeout(timer);
-      window.removeEventListener('wheel', markUserInteracted);
-      window.removeEventListener('touchstart', markUserInteracted);
-      window.removeEventListener('pointerdown', markUserInteracted);
-      window.removeEventListener('keydown', markUserInteracted);
+      window.removeEventListener('wheel', markUserScrolled);
+      window.removeEventListener('touchmove', markUserScrolled);
+      window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('scroll', handleScroll);
     };
-  }, []);
+  }, [authLoading, user, loading]);
 
   useEffect(() => {
     fetch('/api/apps')
@@ -65,8 +75,6 @@ export default function Home() {
     const matchSearch = app.title.toLowerCase().includes(searchQuery.toLowerCase());
     return matchCategory && matchSearch && app.isActive;
   });
-
-  const { user, loading: authLoading, signInWithGoogle } = useAuth();
 
   return (
     <div className={styles.container}>
