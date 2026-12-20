@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 
-// 임시 고정 비밀번호 (실제 운영시에는 환경변수로 분리하는 것이 좋습니다)
-const ADMIN_CODE = process.env.ADMIN_CODE || 'admin1234';
+// 관리자 인증 비밀번호
+const ADMIN_CODE = '1120';
 
 export async function POST(request: Request) {
   try {
