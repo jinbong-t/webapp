@@ -18,6 +18,7 @@ export default function AdminPage() {
     title: '',
     category: CATEGORIES[0],
     urlsText: '',
+    printUrl: '',
     description: '',
     prompts: ''
   });
@@ -78,6 +79,7 @@ export default function AdminPage() {
         url: parsedUrls.url,
         blogUrl: parsedUrls.blogUrl,
         dashboardUrl: parsedUrls.dashboardUrl,
+        printUrl: formData.printUrl.trim(),
         description: formData.description,
         prompts: formData.prompts,
         thumbnailUrl: ''
@@ -100,7 +102,7 @@ export default function AdminPage() {
 
       if (res.ok) {
         setSubmitMessage(formData.id ? '앱이 성공적으로 수정되었습니다!' : '앱이 성공적으로 등록되었습니다!');
-        setFormData({ id: '', title: '', category: CATEGORIES[0], urlsText: '', description: '', prompts: '' });
+        setFormData({ id: '', title: '', category: CATEGORIES[0], urlsText: '', printUrl: '', description: '', prompts: '' });
       } else {
         throw new Error('데이터 저장 실패');
       }
@@ -117,6 +119,7 @@ export default function AdminPage() {
       title: app.title,
       category: app.category || CATEGORIES[0],
       urlsText: formatUrlInput(app),
+      printUrl: app.printUrl || '',
       description: app.description || '',
       prompts: app.prompts || ''
     });
@@ -169,7 +172,7 @@ export default function AdminPage() {
             className={`${styles.tabBtn} ${activeTab === 'register' ? styles.active : ''}`}
             onClick={() => {
               setActiveTab('register');
-              setFormData({ id: '', title: '', category: CATEGORIES[0], urlsText: '', description: '', prompts: '' });
+              setFormData({ id: '', title: '', category: CATEGORIES[0], urlsText: '', printUrl: '', description: '', prompts: '' });
               setSubmitMessage('');
             }}
           >
@@ -245,6 +248,17 @@ export default function AdminPage() {
               </div>
 
               <div className={styles.field}>
+                <label>인쇄용지 HTML 주소 (선택)</label>
+                <input
+                  type="url"
+                  className={styles.input}
+                  placeholder="https://인쇄용지-주소.html"
+                  value={formData.printUrl}
+                  onChange={e => setFormData({ ...formData, printUrl: e.target.value })}
+                />
+              </div>
+
+              <div className={styles.field}>
                 <label>짧은 설명</label>
                 <textarea
                   className={styles.input}
@@ -290,6 +304,7 @@ export default function AdminPage() {
                       <p>[{app.category}] 앱: {app.url}</p>
                       {app.blogUrl && <p>블로그: {app.blogUrl}</p>}
                       {app.dashboardUrl && <p>대시보드: {app.dashboardUrl}</p>}
+                      {app.printUrl && <p>인쇄용지: {app.printUrl}</p>}
                     </div>
                     <div className={styles.appActions}>
                       <button className={styles.editBtn} onClick={() => handleEdit(app)}>수정</button>

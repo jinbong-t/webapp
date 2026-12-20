@@ -8,6 +8,7 @@ export default function AppCard({ app }: { app: AppData }) {
   const appUrl = parsed.url || app.url;
   const blogUrl = app.blogUrl || parsed.blogUrl;
   const dashboardUrl = app.dashboardUrl || parsed.dashboardUrl;
+  const printUrl = app.printUrl?.trim() || '';
 
   const cardRef = useRef<HTMLDivElement>(null);
   const [shouldLoadIframe, setShouldLoadIframe] = useState(false);
@@ -69,7 +70,7 @@ export default function AppCard({ app }: { app: AppData }) {
       <div className={styles.content}>
         <h3 className={styles.title}>{app.title}</h3>
         {app.description && <p className={styles.desc}>{app.description}</p>}
-        <div className={styles.actions}>
+        <div className={`${styles.actions} ${printUrl ? styles.actionsFour : ''}`}>
           <a
             href={appUrl || '#'}
             target={appUrl ? '_blank' : undefined}
@@ -115,6 +116,17 @@ export default function AppCard({ app }: { app: AppData }) {
             >
               대시보드
             </button>
+          )}
+
+          {printUrl && (
+            <a
+              href={printUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`btn-secondary ${styles.actionBtn} ${styles.printBtn}`}
+            >
+              인쇄용지
+            </a>
           )}
         </div>
       </div>

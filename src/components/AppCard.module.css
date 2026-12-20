@@ -139,6 +139,16 @@
   width: 100%;
 }
 
+.actionsFour {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.actionsFour .actionBtn {
+  padding: 6px 2px;
+  font-size: 0.72rem;
+}
+
 .actionBtn {
   width: 100%;
   padding: 6px 4px;
@@ -167,6 +177,16 @@
 .dashboardBtn:hover {
   border-color: #8b5cf6;
   color: #8b5cf6;
+}
+
+.printBtn {
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #d97706;
+}
+
+.printBtn:hover {
+  border-color: #f59e0b;
+  color: #b45309;
 }
 
 .inactiveBtn {

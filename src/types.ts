@@ -5,6 +5,7 @@ export interface AppData {
   url: string;
   blogUrl?: string;
   dashboardUrl?: string;
+  printUrl?: string;
   thumbnailUrl?: string;
   description?: string;
   isActive: boolean;
